@@ -1,4 +1,4 @@
-# Storyboard v0.2: Hybrid agent journey (IBM Watson on-prem + SAP BDC on GCP + S/4HANA on-prem)
+# Storyboard v0.3: Hybrid agent journey (IBM Watson on-prem + SAP BDC on GCP + S/4HANA on-prem)
 
 Status: DRAFT for your review (Phase B). Nothing is built in 3D yet.
 Legend: **[SAP]** = supported by SAP/Google public documentation I found. **[ASSUMPTION]** = my
@@ -75,13 +75,18 @@ Use the **multi-tenant cloud Integration Suite** instead only if no data-residen
 restrictions apply and traffic is cloud-to-cloud or cloud-to-on-prem.
 Caveat [OPEN]: I did not verify that the A2A and MCP gateway features are available on EIC; this must be checked against current SAP documentation before the demo claims it.
 
-## 5. Remaining open questions
-1. Confirm Watson = watsonx Orchestrate (and version), or tell me the product.
-2. Is there a data-residency or sovereignty requirement (this firms up the EIC recommendation)?
-3. Connectivity: Cloud VPN or Dedicated Interconnect?
-4. Can Watson reach the Ontology Manager MCP directly, or must it go through Joule / Agent Gateway?
-5. Which IdP issues the user identity?
-6. Your S/4HANA on-prem release (needed for the PR/PO/invoice API names).
+## 5. Confirmed inputs (v0.3)
+| Item | Your answer | Effect on the design |
+|---|---|---|
+| Agent platform | watsonx Orchestrate | Watson side registers SAP as an external A2A agent and imports MCP tools |
+| Data residency | Required | Confirms **Edge Integration Cell** as the runtime. Also BDC must sit in an in-country GCP region [ASSUMPTION: verify the region list for your country] |
+| Connectivity | Cloud VPN | Encrypted IPsec tunnel between on-prem and GCP VPC. Depict as encrypted link; Interconnect noted as an upgrade path for bandwidth/latency [ASSUMPTION] |
+| S/4HANA release | 2025 (on-prem) | Use OData V2 PO and supplier-invoice APIs; confirm PR API and exact names in SAP Business Accelerator Hub for your release [OPEN, verify] |
+
+## 5a. Still open (do not block the 3D build)
+1. Can Watson reach the Ontology Manager MCP directly, or must it go through Joule / Agent Gateway? Until confirmed, the 3D shows it via Integration Suite and labels it "to be validated".
+2. Are A2A and MCP gateway features available on EIC? Same treatment: shown, labelled "to be validated".
+3. Which IdP issues the user identity?
 
 ## 6. Next step
 1. **Stage 8:** what does "embedded in S/4HANA on-prem" mean in your design: semantics available to the agent at call time, ontology/metadata synced back, or something custom?
