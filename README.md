@@ -1,4 +1,4 @@
-# SAP3DInteractive
+# SAP3Dinteractive
 
 Interactive 3D explainers of SAP architectures, generated from an input architecture
 (spec, Mermaid, PDF, PPTX or DOCX) and shown as a customer journey: how data and

@@ -1,6 +1,6 @@
 # Plan: "SAP AI-Agent Journey" 3D explainer (built on Inkworks)
 
-Status: DRAFT, awaiting approval. Nothing has been built yet.
+Status: approved. Phase A done (repo live). Phase B (storyboard) in progress.
 
 ## 1. Goal
 A 3D, interactive, engineering-drawing-style explainer showing how a business request travels
@@ -16,7 +16,7 @@ of what happens inside each component. Outputs:
 | Flagship journey | AI-agent flow through Joule, BTP and S/4HANA |
 | Channel | LinkedIn first; clip or carousel chosen per scenario |
 | Visual style | Generic SAP: component names, no client-specific details |
-| Repo | New repo under `monarch7977`, original Inkworks (MIT) credited in README/NOTICE |
+| Repo | `monarch07091977/SAP3Dinteractive` (created and pushed), original Inkworks (MIT) credited in README/NOTICE |
 | Use | Personal use, no standalone app/SaaS |
 | Input-driven | The 3D scene is generated from an **input architecture** you provide, not hard-coded (see 4a) |
 
@@ -91,14 +91,11 @@ Instead of one hand-written mechanism, the journey is built from an architecture
 - Engine assumes cyclic closed-form motion; branching journey needs the new layer (moderate effort).
 - SAP accuracy depends on your review at Phase B.
 - GitHub login in this session is currently invalid (GH_TOKEN). Creating/pushing to
-  `monarch7977` needs a valid token or you creating the empty repo; see Section 7.
+  `monarch07091977` needs a valid token or you creating the empty repo; see Section 7.
 - Fonts load from Google at runtime; I would vendor them so pages and recordings work offline.
 - Clip recording needs Playwright + ffmpeg in the workspace (to be verified).
 
-## 7. What I need from you to start
-1. Approve this plan (or edits).
-2. Repo name (suggest `sap-agent-journey`) and Public/Private.
-3. Either create the empty repo under monarch7977 and give me a working token, or I
-   prepare everything locally and you push.
-4. Confirm the Section 3 scenario, or give me your preferred one.
-5. Send a sample input architecture (PDF, PPT, Word, Mermaid, diagram or table) so I can test the generator against a real one.
+## 7. Open items
+1. Confirm the Section 3 scenario, or give a preferred one.
+2. Send a sample input architecture (PDF, PPT, Word, Mermaid, diagram or table) to test the generator.
+3. Decide Public or Private visibility for the GitHub repo.
