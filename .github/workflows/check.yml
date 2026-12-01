@@ -46,7 +46,9 @@ jobs:
           python skills/inkworks/scripts/new_project.py "$P" --name lock --from starter
           (cd "$P" && python serve.py 9081 > /dev/null 2>&1 &)
           sleep 2
-          for m in lock examples/engine examples/pump; do
+          pip install -q pyyaml
+          python skills/inkworks/kit/tools/spec_to_json.py specs/hybrid-watsonx-bdc.yaml --out "$P/specs/hybrid-watsonx-bdc.json"
+          for m in lock examples/engine examples/pump journey; do
             echo "== $m"
             python "$P/tools/smoke.py" --browser chromium --url "http://localhost:9081/?m=$m" --sizes 1440x900,390x844
           done

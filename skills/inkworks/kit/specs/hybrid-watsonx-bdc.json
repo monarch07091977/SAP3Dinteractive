@@ -1,0 +1,345 @@
+{
+ "meta": {
+  "id": "hybrid-watsonx-bdc",
+  "title": "Hybrid AI agent journey: watsonx Orchestrate (on-prem) + SAP BDC (GCP) + S/4HANA 2025 (on-prem)",
+  "style": "generic",
+  "shortTitle": "Hybrid agent journey",
+  "headline": "How an on-prem <em>AI agent</em> reaches SAP business data",
+  "lede": "A watsonx Orchestrate agent in the data centre uses the SAP knowledge graph on Google Cloud to run purchase processes inside S/4HANA.",
+  "caption": "watsonx Orchestrate \u00b7 SAP BDC \u00b7 S/4HANA 2025",
+  "fig": "Fig. 01",
+  "dwg": "SAP-HYB-001",
+  "source": "docs/STORYBOARD.md"
+ },
+ "zones": [
+  {
+   "id": "onprem",
+   "name": "On-premise data centre",
+   "order": 1
+  },
+  {
+   "id": "link",
+   "name": "Encrypted link (Cloud VPN)",
+   "order": 2
+  },
+  {
+   "id": "gcp",
+   "name": "Google Cloud (in-country region)",
+   "order": 3
+  }
+ ],
+ "components": [
+  {
+   "id": "watson",
+   "name": "watsonx Orchestrate agent",
+   "zone": "onprem",
+   "layer": "agent",
+   "status": "confirmed",
+   "internals": [
+    "Receive request",
+    "Plan and pick tool",
+    "Call SAP (A2A / MCP / OData)",
+    "Compose answer"
+   ]
+  },
+  {
+   "id": "s4",
+   "name": "SAP S/4HANA 2025",
+   "zone": "onprem",
+   "layer": "core",
+   "status": "confirmed",
+   "internals": [
+    "Purchase requisition",
+    "Purchase order",
+    "Goods receipt",
+    "Invoice verification (match and post)",
+    "Authorisation checks"
+   ]
+  },
+  {
+   "id": "cc",
+   "name": "SAP Cloud Connector",
+   "zone": "onprem",
+   "layer": "connectivity",
+   "status": "confirmed",
+   "internals": [
+    "Outbound tunnel",
+    "Resource allow-list",
+    "Principal propagation"
+   ]
+  },
+  {
+   "id": "vpn",
+   "name": "Cloud VPN (IPsec)",
+   "zone": "link",
+   "layer": "connectivity",
+   "status": "confirmed",
+   "internals": [
+    "Encrypted tunnel"
+   ]
+  },
+  {
+   "id": "eic",
+   "name": "SAP Integration Suite: Edge Integration Cell",
+   "zone": "gcp",
+   "layer": "integration",
+   "status": "confirmed",
+   "internals": [
+    "AuthN and policy",
+    "Routing",
+    "A2A connectivity",
+    "MCP gateway",
+    "OData adapter"
+   ],
+   "notes": "A2A and MCP gateway on EIC to be validated"
+  },
+  {
+   "id": "ontology",
+   "name": "BDC Ontology Manager (MCP server)",
+   "zone": "gcp",
+   "layer": "knowledge",
+   "status": "assumption",
+   "internals": [
+    "Concepts and relationships",
+    "Constraints",
+    "Ontology-to-data mappings",
+    "SPARQL"
+   ],
+   "notes": "Direct access from Watson to be validated"
+  },
+  {
+   "id": "kg",
+   "name": "HANA Cloud Knowledge Graph",
+   "zone": "gcp",
+   "layer": "knowledge",
+   "status": "confirmed",
+   "internals": [
+    "RDF triples",
+    "Virtual knowledge graph"
+   ]
+  },
+  {
+   "id": "dp",
+   "name": "BDC data products",
+   "zone": "gcp",
+   "layer": "data",
+   "status": "confirmed",
+   "internals": [
+    "Curated S/4HANA data products",
+    "Replicated via replication flow"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "id": "f0a",
+   "from": "s4",
+   "to": "cc",
+   "type": "data",
+   "label": "CDS views extracted",
+   "stage": 0,
+   "status": "confirmed"
+  },
+  {
+   "id": "f0b",
+   "from": "cc",
+   "to": "dp",
+   "type": "data",
+   "label": "Replication to BDC",
+   "stage": 0,
+   "status": "confirmed",
+   "via": [
+    "vpn",
+    "eic"
+   ]
+  },
+  {
+   "id": "f0c",
+   "from": "ontology",
+   "to": "kg",
+   "type": "semantic",
+   "label": "Ontology materialised",
+   "stage": 0,
+   "status": "confirmed"
+  },
+  {
+   "id": "f1",
+   "from": "watson",
+   "to": "watson",
+   "type": "request",
+   "label": "User request, identity attached",
+   "stage": 1,
+   "status": "confirmed"
+  },
+  {
+   "id": "f2",
+   "from": "watson",
+   "to": "watson",
+   "type": "request",
+   "label": "Plan: need business meaning",
+   "stage": 2,
+   "status": "confirmed"
+  },
+  {
+   "id": "f3",
+   "from": "watson",
+   "to": "eic",
+   "type": "request",
+   "label": "Outbound call (A2A)",
+   "stage": 3,
+   "status": "confirmed",
+   "protocol": "A2A",
+   "via": [
+    "vpn"
+   ]
+  },
+  {
+   "id": "f4",
+   "from": "eic",
+   "to": "ontology",
+   "type": "semantic",
+   "label": "Ground in ontology (MCP)",
+   "stage": 4,
+   "status": "assumption",
+   "protocol": "MCP"
+  },
+  {
+   "id": "f5a",
+   "from": "ontology",
+   "to": "kg",
+   "type": "semantic",
+   "label": "SPARQL over knowledge graph",
+   "stage": 5,
+   "status": "confirmed"
+  },
+  {
+   "id": "f5b",
+   "from": "kg",
+   "to": "dp",
+   "type": "data",
+   "label": "Governed data fetched",
+   "stage": 5,
+   "status": "assumption"
+  },
+  {
+   "id": "f6",
+   "from": "dp",
+   "to": "watson",
+   "type": "data",
+   "label": "Meaning + data back to agent",
+   "stage": 6,
+   "status": "confirmed",
+   "via": [
+    "eic",
+    "vpn"
+   ]
+  },
+  {
+   "id": "f7",
+   "from": "watson",
+   "to": "s4",
+   "type": "action",
+   "label": "Post action (OData)",
+   "stage": 7,
+   "status": "confirmed",
+   "protocol": "OData",
+   "via": [
+    "vpn",
+    "eic",
+    "cc"
+   ]
+  },
+  {
+   "id": "f8",
+   "from": "s4",
+   "to": "s4",
+   "type": "action",
+   "label": "PR to PO / invoice verification executes",
+   "stage": 8,
+   "status": "confirmed"
+  },
+  {
+   "id": "f9",
+   "from": "s4",
+   "to": "watson",
+   "type": "data",
+   "label": "Result back",
+   "stage": 9,
+   "status": "confirmed",
+   "via": [
+    "cc",
+    "eic",
+    "vpn"
+   ]
+  }
+ ],
+ "stages": [
+  {
+   "n": 0,
+   "name": "Foundation (background)",
+   "caption": "S/4HANA data becomes governed data products and an ontology-backed knowledge graph"
+  },
+  {
+   "n": 1,
+   "name": "Ask",
+   "caption": "A user asks the agent to handle a purchase process"
+  },
+  {
+   "n": 2,
+   "name": "Reason",
+   "caption": "The agent decides it needs business meaning, not just data"
+  },
+  {
+   "n": 3,
+   "name": "Connect",
+   "caption": "Outbound over the encrypted tunnel into the governed integration runtime"
+  },
+  {
+   "n": 4,
+   "name": "Ground",
+   "caption": "The ontology explains what entities and rules mean"
+  },
+  {
+   "n": 5,
+   "name": "Fetch",
+   "caption": "Governed data products answer the question"
+  },
+  {
+   "n": 6,
+   "name": "Decide",
+   "caption": "Meaning and data return to the agent, which forms an action"
+  },
+  {
+   "n": 7,
+   "name": "Act",
+   "caption": "A deterministic API call travels back to S/4HANA"
+  },
+  {
+   "n": 8,
+   "name": "Execute",
+   "caption": "PR to PO and invoice verification run inside S/4HANA with user authorisations"
+  },
+  {
+   "n": 9,
+   "name": "Answer",
+   "caption": "The result returns to the user"
+  }
+ ],
+ "packet_types": {
+  "request": {
+   "colour": "blue"
+  },
+  "identity": {
+   "colour": "amber"
+  },
+  "semantic": {
+   "colour": "green"
+  },
+  "data": {
+   "colour": "grey"
+  },
+  "action": {
+   "colour": "red"
+  }
+ }
+}

@@ -4,6 +4,12 @@ meta:
   id: hybrid-watsonx-bdc
   title: "Hybrid AI agent journey: watsonx Orchestrate (on-prem) + SAP BDC (GCP) + S/4HANA 2025 (on-prem)"
   style: generic            # no client branding
+  shortTitle: "Hybrid agent journey"
+  headline: "How an on-prem <em>AI agent</em> reaches SAP business data"
+  lede: "A watsonx Orchestrate agent in the data centre uses the SAP knowledge graph on Google Cloud to run purchase processes inside S/4HANA."
+  caption: "watsonx Orchestrate · SAP BDC · S/4HANA 2025"
+  fig: "Fig. 01"
+  dwg: "SAP-HYB-001"
   source: docs/STORYBOARD.md
 
 zones:                      # 3D floor areas, laid out left to right
