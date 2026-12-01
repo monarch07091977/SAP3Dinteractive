@@ -1,4 +1,4 @@
-# Storyboard v0.1: Hybrid agent journey (IBM Watson on-prem + SAP BDC on GCP + S/4HANA on-prem)
+# Storyboard v0.2: Hybrid agent journey (IBM Watson on-prem + SAP BDC on GCP + S/4HANA on-prem)
 
 Status: DRAFT for your review (Phase B). Nothing is built in 3D yet.
 Legend: **[SAP]** = supported by SAP/Google public documentation I found. **[ASSUMPTION]** = my
@@ -37,12 +37,53 @@ Packet colours: request (blue), identity/token (amber), semantic/ontology (green
 | 5 | **Fetch governed data** | Knowledge graph -> data products | Ontology-to-data mappings resolve the question to governed data products; row-level security from the user identity [OPEN: exact mechanism] |
 | 6 | **Decide** | Back to Watson | Agent combines semantic context + data, forms a recommended action |
 | 7 | **Act on S/4HANA** | Watson -> Integration Suite -> Cloud Connector -> S/4HANA on-prem | API/OData call with user context; S/4 authorisation checks; business action executes [ASSUMPTION: principal propagation setup] |
-| 8 | **Embed / feed back** | Ontology semantics -> S/4HANA | **[OPEN]** "Embedded in S/4HANA on-prem": I found no public doc showing the BDC knowledge graph embedded inside on-prem S/4HANA. Options to depict: (a) semantics served on demand via the agent/API layer; (b) data and metadata sent back as data products; (c) a custom extension. Needs your decision |
+| 8 | **Embedded in the S/4HANA process** | Agent action -> S/4HANA process steps | Agent performs the step inside the running S/4 process, with the user's authorisations: **PR to PO** (create/convert to purchase order) and **invoice verification** (post/park supplier invoice). Cutaway shows the document flow: PR -> PO -> goods receipt -> invoice -> match -> post. Candidate APIs: OData `API_PURCHASEORDER_PROCESS_SRV` (V2) / `API_PURCHASEORDER` (V4) and `API_SUPPLIERINVOICE_PROCESS_SRV` [SAP KBAs; note these KBAs cover Cloud editions, **verify availability and release for your on-prem version**]. PR API name: [OPEN, verify] |
 | 9 | **Answer** | Result -> Watson -> user | Natural-language answer with the business context used |
 
 Optional side branch: BDC Connect shares data zero-copy with BigQuery for analytics, bidirectionally [SAP/Google].
 
-## 4. Open questions for you (these decide the story)
+## 4. Decisions (v0.2)
+
+### 4.1 "Embedded" means: the agent executes S/4HANA processes (confirmed by you)
+Stage 8 now shows PR-to-PO and invoice verification being performed by the agent. The ontology
+supplies meaning (e.g. what a "valid vendor", "price variance" or "tolerance" means and how
+entities relate); the S/4HANA API performs the posting. Design principle I recommend: **the
+graph informs, a deterministic API acts**, with a human-approval gate for postings above a threshold [ASSUMPTION].
+
+### 4.2 Protocol: options and recommendation
+| Option | Where it fits | Pros | Cons |
+|---|---|---|---|
+| **A2A** (agent-to-agent) | Watson agent delegates a task to an SAP agent (Joule Agent via Agent Gateway / Integration Suite A2A) | SAP's preferred route for external agents; governed and secured by SAP; Watson (watsonx Orchestrate) can orchestrate external A2A agents | Needs an SAP-side agent to receive the task; both sides must match A2A version |
+| **MCP** (tools) | Watson calls SAP capabilities as tools (Integration Suite MCP gateway, Ontology Manager MCP) | Simple tool discovery; Watson supports MCP tools; fits ontology lookups | SAP positions A2A, not direct MCP, for external interoperability; MCP is for tools, not for agent delegation |
+| **OData/REST via API Management** | The final S/4HANA write (PO, invoice) | Deterministic, idempotent, auditable, easiest to secure and test | No semantic discovery; the agent needs its own mapping |
+
+**Recommendation for the demo (my judgement):**
+1. **A2A** as the main journey protocol between the Watson agent and SAP (it is what SAP recommends for third-party agents and is the clearest "agent talks to agent" story).
+2. **MCP** for the grounding step (ontology and knowledge-graph lookups) shown as a tool call.
+3. **OData over Integration Suite** for the actual PR-to-PO and invoice postings, because a financial posting should be a deterministic, auditable call, not a free-form agent action.
+The 3D view will colour each hop by protocol so viewers see why each was chosen.
+Assumption: Watson means **watsonx Orchestrate**. If it is another Watson product, the Watson-side details change.
+
+### 4.3 Integration Suite on GCP: recommended option
+**Recommendation: Edge Integration Cell (EIC) in your own private GCP project, with cloud design time.**
+Why: (1) your agents and S/4HANA are on-prem, so the transactional PR/PO/invoice traffic should
+stay inside your private network boundary rather than pass through a multi-tenant runtime;
+(2) design time stays in SAP's cloud cockpit while runtime executes in your landscape;
+(3) a Cloud Connector instance can be embedded or reused;
+(4) SAP publishes a reference architecture for EIC on GCP (VPC, multi-AZ, Cloud Router / VPN / Interconnect to on-prem).
+Use the **multi-tenant cloud Integration Suite** instead only if no data-residency or sovereignty
+restrictions apply and traffic is cloud-to-cloud or cloud-to-on-prem.
+Caveat [OPEN]: I did not verify that the A2A and MCP gateway features are available on EIC; this must be checked against current SAP documentation before the demo claims it.
+
+## 5. Remaining open questions
+1. Confirm Watson = watsonx Orchestrate (and version), or tell me the product.
+2. Is there a data-residency or sovereignty requirement (this firms up the EIC recommendation)?
+3. Connectivity: Cloud VPN or Dedicated Interconnect?
+4. Can Watson reach the Ontology Manager MCP directly, or must it go through Joule / Agent Gateway?
+5. Which IdP issues the user identity?
+6. Your S/4HANA on-prem release (needed for the PR/PO/invoice API names).
+
+## 6. Next step
 1. **Stage 8:** what does "embedded in S/4HANA on-prem" mean in your design: semantics available to the agent at call time, ontology/metadata synced back, or something custom?
 2. **Watson product:** watsonx Orchestrate, a custom agent, or Watson Assistant? Which protocols can it speak (REST, MCP, A2A)?
 3. **Integration Suite on GCP:** the multi-tenant cloud service in a GCP region, or **Edge Integration Cell** running in your own GCP project?
@@ -50,7 +91,6 @@ Optional side branch: BDC Connect shares data zero-copy with BigQuery for analyt
 5. **Direct ontology access:** is it acceptable for Watson to reach the Ontology Manager MCP through Integration Suite, or must SAP's Joule be the front door (SAP's stated preference for external agents is A2A via Agent Gateway)?
 6. **Identity:** which IdP issues the user identity (corporate IdP, SAP IAS)?
 
-## 5. Next step
 After you answer or edit this file, I will fix it as the first sample architecture spec (YAML)
 and start the 3D generator against it.
 
@@ -63,3 +103,10 @@ and start the 3D generator against it.
 - SAP Architecture Center, Integration Suite A2A connectivity: https://architecture.learning.sap.com/docs/ref-arch/fe0d1d
 - SAP News, BDC Connect / Google Cloud: https://news.sap.com/2025/10/sap-google-cloud-redefine-enterprise-ai-zero-copy-data-google-bigquery/
 - IT Brief, BDC regions on Google Cloud: https://itbrief.com.au/story/sap-google-cloud-expand-zero-copy-data-access-for-bigquery
+- IBM, watsonx Orchestrate with A2A and MCP: https://developer.ibm.com/articles/watsonx-orchestrate-agentic-control-plane/
+- IBM, watsonx Orchestrate on-prem and open standards: https://ibm.com/products/watson-assistant
+- SAP Architecture Center, A2A preferred for external interoperability: https://architecture.learning.sap.com/docs/golden-path/ai-golden-path/build-and-deliver/build-ai-agents
+- SAP Learning, Edge Integration Cell design vs runtime: https://learning.sap.com/courses/introducing-edge-integration-cell/differentiating-design-time-and-runtime-options_d858c9b8-ac5f-471a-98b7-765221f65bc8
+- SAP Architecture Center, EIC and data residency: https://architecture.learning.sap.com/docs/ref-arch/263f576c90
+- SAP KBA 3360429 (purchase order APIs): https://userapps.support.sap.com/sap/support/knowledge/en/3360429
+- SAP KBA 3439469 (supplier invoice API): https://userapps.support.sap.com/sap/support/knowledge/en/3439469
