@@ -1,6 +1,6 @@
 # Plan: "SAP AI-Agent Journey" 3D explainer (built on Inkworks)
 
-Status: approved. Phase A done (repo live). Phase B (storyboard) in progress.
+Status: approved. Phase A done (repo live). Phase B storyboard drafted: see docs/STORYBOARD.md (scenario updated to hybrid Watson on-prem + BDC on GCP + S/4HANA on-prem).
 
 ## 1. Goal
 A 3D, interactive, engineering-drawing-style explainer showing how a business request travels
